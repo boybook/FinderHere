@@ -4,6 +4,7 @@
 #   ./build.sh            构建 build/FinderHere.app（arm64 + x86_64）
 #   ./build.sh install    构建并安装到 ~/Applications，注册启用访达扩展
 #   ./build.sh dist       构建并打包 build/dist/FinderHere-<版本>.zip / .dmg
+#   ./build.sh icon       由 AppIcon.icon 导出 README 预览图 docs/icon.png
 #
 # 环境变量：
 #   SIGN_IDENTITY   签名身份，默认 "-"（ad-hoc）；可设为 "Developer ID Application: …"
@@ -49,7 +50,7 @@ bundle_resources() { # src-dir bundle-contents-dir
   /usr/libexec/PlistBuddy \
     -c "Set :CFBundleShortVersionString $VERSION" \
     -c "Set :CFBundleVersion $BUILD_NUMBER" "$contents/Info.plist"
-  for f in "$src"/*.lproj "$src"/*.icns; do
+  for f in "$src"/*.lproj; do
     if [[ -e "$f" ]]; then cp -R "$f" "$contents/Resources/"; fi
   done
 }
@@ -68,6 +69,12 @@ build() {
   EXTRA=(-framework FinderSync)
   compile FinderHere "$APP/Contents/MacOS/FinderHere" Sources/App/*.swift
   bundle_resources Resources/App "$APP/Contents"
+
+  echo "▸ 编译图标（Icon Composer → Assets.car + AppIcon.icns）"
+  xcrun actool Resources/App/AppIcon.icon --compile "$APP/Contents/Resources" \
+    --platform macosx --minimum-deployment-target "$MIN_OS" --app-icon AppIcon \
+    --output-partial-info-plist "$OUT/obj/icon-partial.plist" \
+    --output-format human-readable-text --errors --warnings >/dev/null
 
   echo "▸ 签名（${SIGN_IDENTITY}）"
   local ts=()
@@ -127,6 +134,16 @@ dist() {
   (cd "$dir" && shasum -a 256 *.zip *.dmg > SHA256SUMS.txt)
   echo "✓ $dir"; ls -lh "$dir"
 }
+
+icon_preview() {
+  local ictool="$DEVELOPER_DIR/../Applications/Icon Composer.app/Contents/Executables/ictool"
+  mkdir -p docs
+  "$ictool" Resources/App/AppIcon.icon --export-image --output-file docs/icon.png \
+    --platform macOS --rendition Default --width 512 --height 512 --scale 1 >/dev/null
+  echo "✓ docs/icon.png"
+}
+
+if [[ "${1:-}" == "icon" ]]; then icon_preview; exit 0; fi
 
 build
 case "${1:-}" in

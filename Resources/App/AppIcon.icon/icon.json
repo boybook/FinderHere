@@ -1,0 +1,74 @@
+{
+  "fill": {
+    "automatic-gradient": "srgb:0.10196,0.50196,0.98824,1.00000"
+  },
+  "groups": [
+    {
+      "name": "Prompt",
+      "layers": [
+        {
+          "image-name": "prompt.svg",
+          "name": "prompt",
+          "glass": true,
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "name": "Front",
+      "layers": [
+        {
+          "image-name": "folder-front.svg",
+          "name": "folder-front",
+          "glass": true
+        }
+      ],
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.2
+      }
+    },
+    {
+      "name": "Back",
+      "layers": [
+        {
+          "image-name": "folder-back.svg",
+          "name": "folder-back",
+          "glass": true
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}

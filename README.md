@@ -40,15 +40,19 @@ FinderHere uses a **Finder Sync extension** toolbar item instead. Its icon is a 
 3. Open FinderHere, click **Open Settings…**, and enable the FinderHere Finder extension.
 4. In Finder, right-click the toolbar, choose **Customize Toolbar…**, and drag the FinderHere button onto the toolbar.
 
+## App icon
+
+The app icon is an [Icon Composer](https://developer.apple.com/icon-composer/) document (`Resources/App/AppIcon.icon`) made of three vector layers: the folder back, the folder front, and the prompt. On macOS 26 and later, the system renders it with Liquid Glass and supports the Default, Dark, Clear, and Tinted appearances. On older systems, it falls back to the `AppIcon.icns` that `actool` generates. To edit the icon, open it in Icon Composer, which comes with Xcode.
+
 ## Build from source
 
-You need Xcode installed (for its toolchain only; there is no Xcode project).
+You need Xcode 26 or later (for its toolchain only; there is no Xcode project).
 
 ```sh
 ./build.sh            # build/FinderHere.app
 ./build.sh install    # install to ~/Applications, enable the extension, restart Finder
 ./build.sh dist       # build/dist/FinderHere-<version>.zip / .dmg
-scripts/make-icon.sh  # regenerate the app icon from scripts/make-icon.swift
+./build.sh icon       # export docs/icon.png from the Icon Composer file
 ```
 
 Signing and notarization with a Developer ID:
@@ -65,7 +69,8 @@ Sources/Extension/FinderSync.swift   Finder Sync extension: toolbar item, menu, 
 Sources/App/main.swift               Host app: handles finderhere:// URLs, settings window
 Sources/App/Terminals.swift          Supported terminals and how to open each one
 Sources/App/SettingsView.swift       SwiftUI settings
-Resources/{App,Extension}/           Info.plist, entitlements, localizations, icon
+Resources/App/AppIcon.icon           App icon (Icon Composer, Liquid Glass)
+Resources/{App,Extension}/           Info.plist, entitlements, localizations
 ```
 
 The extension must run in the sandbox, so it can't launch other apps directly. **Open in Terminal** opens `finderhere://open?path=…` instead. That launches the host app in the background with no Dock icon. The host app opens the terminal and quits about a second later. It only accepts absolute paths to existing directories.

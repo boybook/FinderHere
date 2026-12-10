@@ -42,11 +42,11 @@ final class FHFinderSync: FIFinderSync {
         guard menuKind == .toolbarItemMenu else { return menu }
 
         let open = NSMenuItem(title: NSLocalizedString("Open in Terminal", comment: "Menu item"), action: #selector(openInTerminal(_:)), keyEquivalent: "")
-        open.image = Self.templateImage(symbol: "terminal", pointSize: 13)
+        open.image = Self.templateImage(symbol: "terminal", pointSize: 13, square: true)
         menu.addItem(open)
 
         let copy = NSMenuItem(title: NSLocalizedString("Copy Path", comment: "Menu item"), action: #selector(copyPath(_:)), keyEquivalent: "")
-        copy.image = Self.templateImage(symbol: "doc.on.doc", pointSize: 13)
+        copy.image = Self.templateImage(symbol: "doc.on.doc", pointSize: 13, square: true)
         menu.addItem(copy)
 
         return menu
@@ -94,12 +94,16 @@ final class FHFinderSync: FIFinderSync {
 
     /// 把 SF Symbol 栅格化为模板位图。扩展的图片需要跨进程传给访达，
     /// 位图比 symbol/绘制回调型 NSImage 更可靠；isTemplate 让访达按系统样式着色。
-    static func templateImage(symbol: String, pointSize: CGFloat) -> NSImage? {
+    /// square：画在居中的正方形画布上。访达会把菜单图标缩放成正方形，
+    /// 像 `terminal` 这样偏宽的符号不加留白就会被压扁。
+    static func templateImage(symbol: String, pointSize: CGFloat, square: Bool = false) -> NSImage? {
         let config = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .regular)
         guard let symbolImage = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
             .withSymbolConfiguration(config) else { return nil }
 
-        let size = symbolImage.size
+        let symbolSize = symbolImage.size
+        let side = max(symbolSize.width, symbolSize.height)
+        let size = square ? NSSize(width: side, height: side) : symbolSize
         let scale: CGFloat = 2
         guard let rep = NSBitmapImageRep(
             bitmapDataPlanes: nil,
@@ -111,7 +115,8 @@ final class FHFinderSync: FIFinderSync {
 
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-        symbolImage.draw(in: NSRect(origin: .zero, size: size))
+        let origin = NSPoint(x: (size.width - symbolSize.width) / 2, y: (size.height - symbolSize.height) / 2)
+        symbolImage.draw(in: NSRect(origin: origin, size: symbolSize))
         NSGraphicsContext.restoreGraphicsState()
 
         let image = NSImage(size: size)

@@ -15,6 +15,7 @@
 	<key>LSUIElement</key><true/>
 	<key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
 	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>CFBundleIconName</key><string>AppIcon</string>
 	<key>NSHumanReadableCopyright</key><string>© 2026 boybook. MIT License.</string>
 	<key>CFBundleLocalizations</key><array><string>en</string><string>zh-Hans</string></array>
 	<key>NSPrincipalClass</key><string>NSApplication</string>

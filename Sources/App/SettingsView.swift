@@ -1,6 +1,10 @@
 import FinderSync
 import SwiftUI
 
+/// 设置窗口。
+/// 不使用 Form：Form 内部是滚动视图，在透明标题栏窗口里会被自动加上内容边距，
+/// 与 fixedSize 计算的高度不一致，导致内容整体上移、第一行被裁切。
+/// 这里用 VStack 手工绘制分组样式，布局完全确定。
 struct SettingsView: View {
     @AppStorage(TerminalApp.defaultsKey) private var terminalID = TerminalApp.all[0].bundleID
     @State private var extensionEnabled = FIFinderSyncController.isExtensionEnabled
@@ -9,20 +13,22 @@ struct SettingsView: View {
     private let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 24) {
             header
-            Form {
-                Section {
-                    LabeledContent("Finder Extension") {
-                        HStack(spacing: 10) {
-                            Label(extensionEnabled ? "Enabled" : "Not Enabled",
-                                  systemImage: extensionEnabled ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                                .foregroundStyle(extensionEnabled ? .green : .orange)
-                            Button("Open Settings…") {
-                                FIFinderSyncController.showExtensionManagementInterface()
-                            }
+
+            GroupedSection {
+                Row("Finder Extension") {
+                    HStack(spacing: 10) {
+                        Label(extensionEnabled ? "Enabled" : "Not Enabled",
+                              systemImage: extensionEnabled ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                            .foregroundStyle(extensionEnabled ? .green : .orange)
+                        Button("Open Settings…") {
+                            FIFinderSyncController.showExtensionManagementInterface()
                         }
                     }
+                }
+                RowDivider()
+                Row("Open With") {
                     Picker("Open With", selection: $terminalID) {
                         ForEach(terminals) { terminal in
                             Label {
@@ -33,19 +39,25 @@ struct SettingsView: View {
                             .tag(terminal.bundleID)
                         }
                     }
-                }
-
-                Section("Add to Finder Toolbar") {
-                    step(1, "Enable the FinderHere Finder extension above.")
-                    step(2, "Right-click the toolbar of any Finder window and choose “Customize Toolbar…”.")
-                    step(3, "Drag the FinderHere button onto the toolbar.")
+                    .labelsHidden()
+                    .fixedSize()
                 }
             }
-            .formStyle(.grouped)
-            .scrollDisabled(true)
+
+            GroupedSection("Add to Finder Toolbar") {
+                step(1, "Enable the FinderHere Finder extension above.")
+                RowDivider()
+                step(2, "Right-click the toolbar of any Finder window and choose “Customize Toolbar…”.")
+                RowDivider()
+                step(3, "Drag the FinderHere button onto the toolbar.")
+            }
         }
+        .padding(.horizontal, 20)
+        .padding(.top, 36)      // 让出透明标题栏（红绿灯按钮）的位置
+        .padding(.bottom, 20)
         .frame(width: 460)
-        .fixedSize()
+        .fixedSize(horizontal: false, vertical: true)
+        .ignoresSafeArea()      // 顶部边距由上面的 padding 自行处理，避免再叠加标题栏安全区
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             extensionEnabled = FIFinderSyncController.isExtensionEnabled
         }
@@ -69,8 +81,6 @@ struct SettingsView: View {
             .font(.caption)
             .foregroundStyle(.tertiary)
         }
-        .padding(.top, 28)
-        .padding(.bottom, 4)
     }
 
     private func step(_ number: Int, _ text: LocalizedStringKey) -> some View {
@@ -83,6 +93,62 @@ struct SettingsView: View {
             Text(text)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+    }
+}
+
+// MARK: - 分组样式组件（仿系统 grouped 表单）
+
+private struct GroupedSection<Content: View>: View {
+    var title: LocalizedStringKey?
+    @ViewBuilder var content: Content
+
+    init(_ title: LocalizedStringKey? = nil, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let title {
+                Text(title)
+                    .font(.headline)
+                    .padding(.leading, 12)
+            }
+            VStack(spacing: 0) { content }
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(Color.primary.opacity(0.045))
+                )
+        }
+    }
+}
+
+private struct Row<Content: View>: View {
+    var label: LocalizedStringKey
+    @ViewBuilder var content: Content
+
+    init(_ label: LocalizedStringKey, @ViewBuilder content: () -> Content) {
+        self.label = label
+        self.content = content()
+    }
+
+    var body: some View {
+        HStack {
+            Text(label)
+            Spacer(minLength: 12)
+            content
+        }
+        .padding(.horizontal, 12)
+        .frame(minHeight: 44)
+    }
+}
+
+private struct RowDivider: View {
+    var body: some View {
+        Divider().padding(.horizontal, 12)
     }
 }
