@@ -1,0 +1,18 @@
+"About %@" = "关于 %@";
+"Hide %@" = "隐藏 %@";
+"Quit %@" = "退出 %@";
+"Window" = "窗口";
+"Close" = "关闭";
+"Minimize" = "最小化";
+
+"Finder Extension" = "访达扩展";
+"Enabled" = "已启用";
+"Not Enabled" = "未启用";
+"Open Settings…" = "打开扩展设置…";
+"Open With" = "打开方式";
+"Add to Finder Toolbar" = "添加到访达工具栏";
+"Enable the FinderHere Finder extension above." = "在上方启用 FinderHere 访达扩展。";
+"Right-click the toolbar of any Finder window and choose “Customize Toolbar…”." = "在任意访达窗口的工具栏上右键，选择「自定义工具栏…」。";
+"Drag the FinderHere button onto the toolbar." = "把 FinderHere 按钮拖到工具栏上。";
+"Open in Terminal and Copy Path, right from the Finder toolbar." = "在访达工具栏中一键打开终端、复制路径。";
+"Version %@" = "版本 %@";

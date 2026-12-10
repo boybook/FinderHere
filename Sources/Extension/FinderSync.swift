@@ -1,0 +1,122 @@
+import Cocoa
+import FinderSync
+
+/// Finder Sync 扩展：在访达工具栏提供一个按钮，点击后弹出菜单。
+/// 工具栏图标使用 SF Symbol 渲染的模板图，由访达按系统样式着色，与原生按钮一致。
+@objc(FHFinderSync)
+final class FHFinderSync: FIFinderSync {
+
+    override init() {
+        super.init()
+        let controller = FIFinderSyncController.default()
+        var urls: Set<URL> = [URL(fileURLWithPath: "/")]
+        if let volumes = FileManager.default.mountedVolumeURLs(
+            includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) {
+            urls.formUnion(volumes)
+        }
+        controller.directoryURLs = urls
+
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didMountNotification, object: nil, queue: .main
+        ) { note in
+            if let url = note.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL {
+                FIFinderSyncController.default().directoryURLs.insert(url)
+            }
+        }
+    }
+
+    // MARK: - 工具栏
+
+    override var toolbarItemName: String { "FinderHere" }
+
+    override var toolbarItemToolTip: String {
+        NSLocalizedString("Open in Terminal / Copy Path", comment: "Toolbar tooltip")
+    }
+
+    override var toolbarItemImage: NSImage {
+        Self.templateImage(symbol: "terminal", pointSize: 15) ?? NSImage()
+    }
+
+    override func menu(for menuKind: FIMenuKind) -> NSMenu {
+        let menu = NSMenu(title: "")
+        guard menuKind == .toolbarItemMenu else { return menu }
+
+        let open = NSMenuItem(title: NSLocalizedString("Open in Terminal", comment: "Menu item"), action: #selector(openInTerminal(_:)), keyEquivalent: "")
+        open.image = Self.templateImage(symbol: "terminal", pointSize: 13)
+        menu.addItem(open)
+
+        let copy = NSMenuItem(title: NSLocalizedString("Copy Path", comment: "Menu item"), action: #selector(copyPath(_:)), keyEquivalent: "")
+        copy.image = Self.templateImage(symbol: "doc.on.doc", pointSize: 13)
+        menu.addItem(copy)
+
+        return menu
+    }
+
+    // MARK: - 动作
+
+    /// 打开终端：选中了单个文件夹时打开它，否则打开当前窗口所在目录。
+    /// 扩展运行在沙盒中，因此通过 URL Scheme 交给宿主 App 去启动终端。
+    @objc func openInTerminal(_ sender: AnyObject?) {
+        guard let dir = targetDirectory() else { return }
+        var components = URLComponents()
+        components.scheme = "finderhere"
+        components.host = "open"
+        components.queryItems = [URLQueryItem(name: "path", value: dir.path)]
+        if let url = components.url {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    /// 复制路径：有选中项时复制选中项（多个以换行分隔），否则复制当前目录。
+    @objc func copyPath(_ sender: AnyObject?) {
+        let controller = FIFinderSyncController.default()
+        var urls = controller.selectedItemURLs() ?? []
+        if urls.isEmpty, let target = controller.targetedURL() {
+            urls = [target]
+        }
+        guard !urls.isEmpty else { return }
+        let text = urls.map { $0.path }.joined(separator: "\n")
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+
+    private func targetDirectory() -> URL? {
+        let controller = FIFinderSyncController.default()
+        if let selected = controller.selectedItemURLs(), selected.count == 1,
+           (try? selected[0].resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true,
+           (try? selected[0].resourceValues(forKeys: [.isPackageKey]).isPackage) != true {
+            return selected[0]
+        }
+        return controller.targetedURL()
+    }
+
+    // MARK: - 图标
+
+    /// 把 SF Symbol 栅格化为模板位图。扩展的图片需要跨进程传给访达，
+    /// 位图比 symbol/绘制回调型 NSImage 更可靠；isTemplate 让访达按系统样式着色。
+    static func templateImage(symbol: String, pointSize: CGFloat) -> NSImage? {
+        let config = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .regular)
+        guard let symbolImage = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+            .withSymbolConfiguration(config) else { return nil }
+
+        let size = symbolImage.size
+        let scale: CGFloat = 2
+        guard let rep = NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: Int((size.width * scale).rounded(.up)),
+            pixelsHigh: Int((size.height * scale).rounded(.up)),
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return nil }
+        rep.size = size
+
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        symbolImage.draw(in: NSRect(origin: .zero, size: size))
+        NSGraphicsContext.restoreGraphicsState()
+
+        let image = NSImage(size: size)
+        image.addRepresentation(rep)
+        image.isTemplate = true
+        return image
+    }
+}
