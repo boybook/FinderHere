@@ -34,7 +34,7 @@ final class FHFinderSync: FIFinderSync {
     }
 
     override var toolbarItemImage: NSImage {
-        Self.templateImage(symbol: "terminal", pointSize: 15) ?? NSImage()
+        Self.symbolImage(named: "terminal", pointSize: 15) ?? NSImage()
     }
 
     override func menu(for menuKind: FIMenuKind) -> NSMenu {
@@ -42,11 +42,11 @@ final class FHFinderSync: FIFinderSync {
         guard menuKind == .toolbarItemMenu else { return menu }
 
         let open = NSMenuItem(title: NSLocalizedString("Open in Terminal", comment: "Menu item"), action: #selector(openInTerminal(_:)), keyEquivalent: "")
-        open.image = Self.templateImage(symbol: "terminal", pointSize: 13, square: true)
+        open.image = Self.symbolImage(named: "terminal", pointSize: 13, square: true, tint: .labelColor)
         menu.addItem(open)
 
         let copy = NSMenuItem(title: NSLocalizedString("Copy Path", comment: "Menu item"), action: #selector(copyPath(_:)), keyEquivalent: "")
-        copy.image = Self.templateImage(symbol: "doc.on.doc", pointSize: 13, square: true)
+        copy.image = Self.symbolImage(named: "doc.on.doc", pointSize: 13, square: true, tint: .labelColor)
         menu.addItem(copy)
 
         return menu
@@ -92,11 +92,19 @@ final class FHFinderSync: FIFinderSync {
 
     // MARK: - 图标
 
-    /// 把 SF Symbol 栅格化为模板位图。扩展的图片需要跨进程传给访达，
-    /// 位图比 symbol/绘制回调型 NSImage 更可靠；isTemplate 让访达按系统样式着色。
-    /// square：画在居中的正方形画布上。访达会把菜单图标缩放成正方形，
-    /// 像 `terminal` 这样偏宽的符号不加留白就会被压扁。
-    static func templateImage(symbol: String, pointSize: CGFloat, square: Bool = false) -> NSImage? {
+    /// 把 SF Symbol 栅格化为位图。扩展的图片需要跨进程传给访达，
+    /// 位图比 symbol/绘制回调型 NSImage 更可靠。
+    /// - `square`：画在居中的正方形画布上。访达会把菜单图标缩放成正方形，
+    ///   像 `terminal` 这样偏宽的符号不加留白就会被压扁。
+    /// - `tint`：传入颜色时按当前系统外观直接染色（如菜单项用 `.labelColor`）。
+    ///   FinderSync 序列化菜单项时只传 TIFF 数据、会丢弃 `isTemplate`，若保持黑色模板图
+    ///   在暗色模式下图标会显示为黑色；工具栏按钮则会单独传递 `isTemplate`，传 `nil` 即可。
+    static func symbolImage(
+        named symbol: String,
+        pointSize: CGFloat,
+        square: Bool = false,
+        tint: NSColor? = nil
+    ) -> NSImage? {
         let config = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .regular)
         guard let symbolImage = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
             .withSymbolConfiguration(config) else { return nil }
@@ -113,15 +121,22 @@ final class FHFinderSync: FIFinderSync {
             colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return nil }
         rep.size = size
 
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-        let origin = NSPoint(x: (size.width - symbolSize.width) / 2, y: (size.height - symbolSize.height) / 2)
-        symbolImage.draw(in: NSRect(origin: origin, size: symbolSize))
-        NSGraphicsContext.restoreGraphicsState()
+        let appearance = NSApp?.effectiveAppearance ?? NSAppearance.currentDrawing()
+        appearance.performAsCurrentDrawingAppearance {
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+            let origin = NSPoint(x: (size.width - symbolSize.width) / 2, y: (size.height - symbolSize.height) / 2)
+            symbolImage.draw(in: NSRect(origin: origin, size: symbolSize))
+            if let tint {
+                tint.setFill()
+                NSRect(origin: .zero, size: size).fill(using: .sourceIn)
+            }
+            NSGraphicsContext.restoreGraphicsState()
+        }
 
         let image = NSImage(size: size)
         image.addRepresentation(rep)
-        image.isTemplate = true
+        image.isTemplate = (tint == nil)
         return image
     }
 }
